@@ -3,10 +3,16 @@ import { NavLink, useLocation } from "react-router-dom";
 export function Navbar() {
     const location = useLocation();
 
-    const getPageTitle = () => {
+    const getPageTitle = (): string => {
         if (location.pathname === "/") return "Dashboard";
         if (location.pathname === "/issues") return "Issues";
         if (location.pathname === "/issues/new") return "Create Issue";
+        if (
+            location.pathname.startsWith("/issues/") &&
+            location.pathname.endsWith("/edit")
+        ) {
+            return "Edit Issue";
+        }
         if (location.pathname.startsWith("/issues/")) return "Issue Details";
         return "BugBoard";
     };

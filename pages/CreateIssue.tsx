@@ -1,15 +1,15 @@
 import { useNavigate } from "react-router-dom";
-import type { Issue } from "../types/issue";
+import type { IssueInput } from "../types/issue";
 import { IssueForm } from "../components/IssueForm";
 
 type CreateIssueProps = {
-    onAddIssue: (newIssue: Omit<Issue, "id" | "createdAt">) => void;
+    onAddIssue: (newIssue: IssueInput) => void;
 };
 
 export function CreateIssue({ onAddIssue }: CreateIssueProps) {
     const navigate = useNavigate();
 
-    const handleCreate = (newIssue: Omit<Issue, "id" | "createdAt">) => {
+    const handleCreate = (newIssue: IssueInput) => {
         onAddIssue(newIssue);
         navigate("/issues");
     };
@@ -27,7 +27,8 @@ export function CreateIssue({ onAddIssue }: CreateIssueProps) {
 
         <div className="card-panel">
         <IssueForm
-        onCreateIssue={handleCreate}
+        submitLabel="Create Issue"
+        onSubmit={handleCreate}
         onCancel={() => navigate("/issues")}
         />
         </div>

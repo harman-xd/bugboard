@@ -1,9 +1,17 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import type { Issue, IssuePriority, IssueStatus } from "../types/issue";
+import {
+    ISSUE_CATEGORIES,
+    type IssueCategory,
+    type IssueInput,
+    type IssuePriority,
+    type IssueStatus,
+} from "../types/issue";
 
 type IssueFormProps = {
-    onCreateIssue: (newIssue: Omit<Issue, "id" | "createdAt">) => void;
+    initialValues?: IssueInput;
+    submitLabel?: string;
+    onSubmit: (issueData: IssueInput) => void;
     onCancel: () => void;
 };
 
@@ -11,15 +19,29 @@ type FormErrors = {
     title?: string;
     description?: string;
     priority?: string;
+    status?: string;
     category?: string;
 };
 
-export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [priority, setPriority] = useState<IssuePriority | "">("");
-    const [status, setStatus] = useState<IssueStatus>("Open");
-    const [category, setCategory] = useState("");
+export function IssueForm({
+    initialValues,
+    submitLabel = "Create Issue",
+    onSubmit,
+    onCancel,
+}: IssueFormProps) {
+    const [title, setTitle] = useState(initialValues?.title ?? "");
+    const [description, setDescription] = useState(
+        initialValues?.description ?? ""
+    );
+    const [priority, setPriority] = useState<IssuePriority | "">(
+        initialValues?.priority ?? ""
+    );
+    const [status, setStatus] = useState<IssueStatus | "">(
+        initialValues?.status ?? "Open"
+    );
+    const [category, setCategory] = useState<IssueCategory | "">(
+        initialValues?.category ?? ""
+    );
     const [errors, setErrors] = useState<FormErrors>({});
 
     const validate = (): FormErrors => {
@@ -27,14 +49,26 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
 
         if (!title.trim()) {
             nextErrors.title = "Title is required.";
+        } else if (title.trim().length < 3) {
+            nextErrors.title = "Title must contain at least 3 characters.";
         }
+
         if (!description.trim()) {
             nextErrors.description = "Description is required.";
+        } else if (description.trim().length < 10) {
+            nextErrors.description =
+            "Description must contain at least 10 characters.";
         }
+
         if (!priority) {
-            nextErrors.priority = "Please select a priority.";
+            nextErrors.priority = "Priority is required.";
         }
-        if (!category.trim()) {
+
+        if (!status) {
+            nextErrors.status = "Status is required.";
+        }
+
+        if (!category) {
             nextErrors.category = "Category is required.";
         }
 
@@ -50,12 +84,12 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
             return;
         }
 
-        onCreateIssue({
+        onSubmit({
             title: title.trim(),
-                      description: description.trim(),
-                      priority: priority as IssuePriority,
-                      status,
-                      category: category.trim(),
+                 description: description.trim(),
+                 priority: priority as IssuePriority,
+                 status: status as IssueStatus,
+                 category: category as IssueCategory,
         });
     };
 
@@ -66,6 +100,7 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
         <input
         id="title"
         type="text"
+        className={errors.title ? "input-error" : ""}
         value={title}
         onChange={(e) => {
             setTitle(e.target.value);
@@ -80,14 +115,16 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
         <label htmlFor="description">Description</label>
         <textarea
         id="description"
-        rows={4}
+        rows={5}
+        className={errors.description ? "input-error" : ""}
         value={description}
         onChange={(e) => {
             setDescription(e.target.value);
-            if (errors.description)
+            if (errors.description) {
                 setErrors({ ...errors, description: undefined });
+            }
         }}
-        placeholder="Describe what happened and how to reproduce it..."
+        placeholder="Describe what happened and how to reproduce it (at least 10 characters)..."
         />
         {errors.description && (
             <p className="error-text">{errors.description}</p>
@@ -99,11 +136,13 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
         <label htmlFor="priority">Priority</label>
         <select
         id="priority"
+        className={errors.priority ? "input-error" : ""}
         value={priority}
         onChange={(e) => {
             setPriority(e.target.value as IssuePriority | "");
-            if (errors.priority)
+            if (errors.priority) {
                 setErrors({ ...errors, priority: undefined });
+            }
         }}
         >
         <option value="">Select priority</option>
@@ -118,35 +157,48 @@ export function IssueForm({ onCreateIssue, onCancel }: IssueFormProps) {
         <label htmlFor="status">Status</label>
         <select
         id="status"
+        className={errors.status ? "input-error" : ""}
         value={status}
-        onChange={(e) => setStatus(e.target.value as IssueStatus)}
+        onChange={(e) => {
+            setStatus(e.target.value as IssueStatus | "");
+            if (errors.status) setErrors({ ...errors, status: undefined });
+        }}
         >
+        <option value="">Select status</option>
         <option value="Open">Open</option>
         <option value="In Progress">In Progress</option>
         <option value="Resolved">Resolved</option>
         </select>
+        {errors.status && <p className="error-text">{errors.status}</p>}
         </div>
 
         <div className="form-group">
         <label htmlFor="category">Category</label>
-        <input
+        <select
         id="category"
-        type="text"
+        className={errors.category ? "input-error" : ""}
         value={category}
         onChange={(e) => {
-            setCategory(e.target.value);
-            if (errors.category)
+            setCategory(e.target.value as IssueCategory | "");
+            if (errors.category) {
                 setErrors({ ...errors, category: undefined });
+            }
         }}
-        placeholder="e.g., UI, Auth, API"
-        />
+        >
+        <option value="">Select category</option>
+        {ISSUE_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+            {cat}
+            </option>
+        ))}
+        </select>
         {errors.category && <p className="error-text">{errors.category}</p>}
         </div>
         </div>
 
         <div className="form-actions">
         <button type="submit" className="btn btn-primary">
-        Create Issue
+        {submitLabel}
         </button>
         <button
         type="button"

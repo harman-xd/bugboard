@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import type { Issue, IssueStatus } from "./types/issue";
+import {
+  ISSUE_CATEGORIES,
+  type Issue,
+  type IssueCategory,
+  type IssueInput,
+  type IssueStatus,
+} from "./types/issue";
 import { Layout } from "./components/Layout";
 import { Dashboard } from "./pages/Dashboard";
 import { Issues } from "./pages/Issues";
 import { CreateIssue } from "./pages/CreateIssue";
 import { IssueDetails } from "./pages/IssueDetails";
+import { EditIssue } from "./pages/EditIssue";
 
 const STORAGE_KEY = "bugboard_issues";
 
@@ -17,8 +24,8 @@ const SAMPLE_ISSUES: Issue[] = [
     "Clicking the Sign In button on the login page does not trigger form submission in Chrome or Safari.",
     status: "Open",
     priority: "High",
-    category: "Auth",
-    createdAt: "25 Nov 2026",
+    category: "Authentication",
+    createdAt: "2026-11-25T09:15:00.000Z",
   },
 {
   id: "issue-2",
@@ -28,17 +35,17 @@ const SAMPLE_ISSUES: Issue[] = [
   status: "In Progress",
   priority: "Medium",
   category: "UI",
-  createdAt: "26 Nov 2026",
+  createdAt: "2026-11-26T14:30:00.000Z",
 },
 {
   id: "issue-3",
-  title: "Profile image not loading",
+  title: "Slow query on issues search",
   description:
-  "User avatars return a broken image icon when the uploaded file is in PNG format.",
+  "Searching through a large list of issues takes noticeably longer when multiple filters are active.",
   status: "Open",
   priority: "Low",
-  category: "Media",
-  createdAt: "27 Nov 2026",
+  category: "Performance",
+  createdAt: "2026-11-27T11:00:00.000Z",
 },
 {
   id: "issue-4",
@@ -48,23 +55,31 @@ const SAMPLE_ISSUES: Issue[] = [
   status: "Resolved",
   priority: "Medium",
   category: "UI",
-  createdAt: "28 Nov 2026",
+  createdAt: "2026-11-28T08:45:00.000Z",
 },
 ];
 
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+function normalizeCategory(value: string): IssueCategory {
+  if (ISSUE_CATEGORIES.includes(value as IssueCategory)) {
+    return value as IssueCategory;
+  }
+  if (value.toLowerCase() === "auth") {
+    return "Authentication";
+  }
+  return "Other";
 }
 
 function loadInitialIssues(): Issue[] {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved !== null) {
-      return JSON.parse(saved) as Issue[];
+      const parsed = JSON.parse(saved) as Issue[];
+      if (Array.isArray(parsed)) {
+        return parsed.map((issue) => ({
+          ...issue,
+          category: normalizeCategory(issue.category),
+        }));
+      }
     }
   } catch (error) {
     console.error("Failed to read issues from localStorage:", error);
@@ -83,17 +98,25 @@ export function App() {
     }
   }, [issues]);
 
-  const handleAddIssue = (newIssueData: Omit<Issue, "id" | "createdAt">) => {
+  const handleAddIssue = (newIssueData: IssueInput) => {
     const newIssue: Issue = {
       ...newIssueData,
       id:
       typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : `issue-${Date.now()}`,
-      createdAt: formatDate(new Date()),
+      createdAt: new Date().toISOString(),
     };
 
     setIssues((prevIssues) => [newIssue, ...prevIssues]);
+  };
+
+  const handleUpdateIssue = (id: string, updatedData: IssueInput) => {
+    setIssues((prevIssues) =>
+    prevIssues.map((issue) =>
+    issue.id === id ? { ...issue, ...updatedData } : issue
+    )
+    );
   };
 
   const handleUpdateStatus = (id: string, newStatus: IssueStatus) => {
@@ -125,6 +148,12 @@ export function App() {
       onUpdateStatus={handleUpdateStatus}
       onDeleteIssue={handleDeleteIssue}
       />
+    }
+    />
+    <Route
+    path="/issues/:id/edit"
+    element={
+      <EditIssue issues={issues} onUpdateIssue={handleUpdateIssue} />
     }
     />
     <Route path="*" element={<Navigate to="/" replace />} />

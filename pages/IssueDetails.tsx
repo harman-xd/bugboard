@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Issue, IssueStatus } from "../types/issue";
+import { formatIssueDate } from "../types/issue";
 import { StatusBadge } from "../components/StatusBadge";
+import { PriorityBadge } from "../components/PriorityBadge";
 
 type IssueDetailsProps = {
     issues: Issue[];
@@ -15,6 +18,7 @@ export function IssueDetails({
 }: IssueDetailsProps) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     const issue = issues.find((item) => item.id === id);
 
@@ -32,12 +36,7 @@ export function IssueDetails({
         );
     }
 
-    const handleDelete = () => {
-        const confirmed = window.confirm(
-            `Are you sure you want to delete "${issue.title}"?`
-        );
-        if (!confirmed) return;
-
+    const handleConfirmDelete = () => {
         onDeleteIssue(issue.id);
         navigate("/issues");
     };
@@ -47,6 +46,9 @@ export function IssueDetails({
         <div className="details-top-bar">
         <Link to="/issues" className="btn btn-secondary">
         ← Back to Issues
+        </Link>
+        <Link to={`/issues/${issue.id}/edit`} className="btn btn-primary">
+        Edit Issue
         </Link>
         </div>
 
@@ -59,11 +61,9 @@ export function IssueDetails({
         <div className="details-meta-grid">
         <div className="meta-item">
         <span className="meta-label">Priority</span>
-        <span
-        className={`priority-text priority-${issue.priority.toLowerCase()}`}
-        >
-        {issue.priority}
-        </span>
+        <div>
+        <PriorityBadge priority={issue.priority} />
+        </div>
         </div>
         <div className="meta-item">
         <span className="meta-label">Category</span>
@@ -71,7 +71,7 @@ export function IssueDetails({
         </div>
         <div className="meta-item">
         <span className="meta-label">Created Date</span>
-        <span>{issue.createdAt}</span>
+        <span>{formatIssueDate(issue.createdAt)}</span>
         </div>
         <div className="meta-item">
         <label htmlFor="status-select" className="meta-label">
@@ -110,11 +110,36 @@ export function IssueDetails({
         <button
         type="button"
         className="btn btn-danger"
-        onClick={handleDelete}
+        onClick={() => setShowDeleteConfirm(true)}
         >
         Delete Issue
         </button>
         </div>
+
+        {showDeleteConfirm && (
+            <div className="confirm-box" role="alertdialog" aria-labelledby="confirm-title">
+            <div>
+            <h3 id="confirm-title">Delete this issue?</h3>
+            <p>This action cannot be undone.</p>
+            </div>
+            <div className="confirm-actions">
+            <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowDeleteConfirm(false)}
+            >
+            Cancel
+            </button>
+            <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleConfirmDelete}
+            >
+            Delete
+            </button>
+            </div>
+            </div>
+        )}
         </div>
         </section>
     );
